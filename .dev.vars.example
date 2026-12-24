@@ -1,0 +1,6 @@
+# Local Worker runtime settings. Copy to .dev.vars and replace every example.
+# Set production values separately with: npm run secret -- put VARIABLE_NAME
+ACCESS_KEY=replace-with-a-long-random-browser-password
+DEVICE_KEY=replace-with-a-different-long-random-device-password
+EMAIL=mydialog@example.com
+MSISDN=94770000000

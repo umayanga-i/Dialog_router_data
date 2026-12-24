@@ -1,4 +1,6 @@
+// receive emails and show them + MyDialog usage
 import PostalMime from "postal-mime";
+import mydialog from "./mydialog.js";
 
 const MAX_MESSAGES = 50;
 
@@ -32,9 +34,8 @@ export class Inbox {
 
 // ---------- Worker ----------
 export default {
-  // Called by Cloudflare Email Routing for every incoming mail
   async email(message, env) {
-    const raw = await new Response(message.raw).arrayBuffer();
+    const raw = await new Response(message.raw).arrayBuffer(); // Read the stream once and reuse its bytes for both parsers.
     const parsed = await PostalMime.parse(raw);
 
     const msg = {
@@ -53,23 +54,37 @@ export default {
     };
 
     const stub = env.INBOX.get(env.INBOX.idFromName("main"));
-    await stub.fetch("https://inbox/push", {
-      method: "POST",
-      body: JSON.stringify(msg),
-    });
+    await stub.fetch("https://inbox/push", { method: "POST", body: JSON.stringify(msg) });
+
+    // Save matching MyDialog OTP emails to D1.
+    await mydialog.email({ to: message.to, headers: message.headers, raw }, env);
   },
 
-  // Web UI + JSON API
   async fetch(request, env) {
-    const url = new URL(request.url);
-    const stub = env.INBOX.get(env.INBOX.idFromName("main"));
+    // Protect the site with Basic auth (username: me, password: ACCESS_KEY).
+    const expected = "Basic " + btoa("me:" + env.ACCESS_KEY);
+    const auth = request.headers.get("authorization");
+    // The device key grants access only to /usage.
+    const device = env.DEVICE_KEY && new URL(request.url).pathname === "/usage" &&
+      auth === "Basic " + btoa("esp32:" + env.DEVICE_KEY);
+    if (!env.ACCESS_KEY || (auth !== expected && !device)) {
+      return new Response("Login required", {
+        status: 401,
+        headers: { "WWW-Authenticate": 'Basic realm="inbox"' },
+      });
+    }
 
+    const url = new URL(request.url);
+    if (url.pathname === "/usage") {
+      url.searchParams.set("key", env.ACCESS_KEY);
+      return mydialog.fetch(new Request(url), env);
+    }
+
+    const stub = env.INBOX.get(env.INBOX.idFromName("main"));
     if (url.pathname === "/api/messages") {
       return stub.fetch("https://inbox/list" + url.search);
     }
-    return new Response(PAGE, {
-      headers: { "content-type": "text/html; charset=utf-8" },
-    });
+    return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8" } });
   },
 };
 
@@ -94,7 +109,7 @@ const PAGE = `<!doctype html>
   @media(max-width:700px){body{grid-template-columns:1fr;height:auto}#side{max-height:45vh}}
 </style></head>
 <body>
-<div id="side"><header><input id="to" placeholder="Filter by recipient address…"></header><div id="list"></div></div>
+<div id="side"><header><a href="/usage">Data usage</a><input id="to" placeholder="Filter by recipient address…"></header><div id="list"></div></div>
 <div id="view"><p>Select a message. Mail appears here within a few seconds of arriving.</p></div>
 <script>
 let msgs=[],sel=null;

@@ -1,14 +1,17 @@
 {
-  "name": "temp-inbox",
+  "name": "dialog-router-data",
   "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "configure": "node scripts/configure.mjs",
+    "dev": "npm run configure && wrangler dev --config wrangler.local.toml",
+    "deploy": "npm run configure && wrangler deploy --config wrangler.local.toml",
+    "tail": "npm run configure && wrangler tail --config wrangler.local.toml",
+    "secret": "npm run configure && wrangler secret --config wrangler.local.toml",
+    "check": "node --check src/index.js && node --check src/mydialog.js && node --check scripts/configure.mjs",
+    "deploy:check": "npm run configure && wrangler deploy --config wrangler.local.toml --dry-run"
   },
-  "dependencies": {
-    "postal-mime": "^2.4.3"
-  },
-  "devDependencies": {
-    "wrangler": "^4"
-  }
+  "dependencies": { "postal-mime": "^2.4.0" },
+  "devDependencies": { "wrangler": "^4.0.0" }
 }

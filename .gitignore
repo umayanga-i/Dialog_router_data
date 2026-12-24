@@ -1,0 +1,29 @@
+node_modules/
+.wrangler/
+
+# Local deployment settings and Worker secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+wrangler.local.toml
+
+# Device credentials and Arduino build output
+Device/esp32_usage/config.h
+build/
+dist/
+*.bin
+*.elf
+*.hex
+*.map
+
+# Logs, editor state, and OS files
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
